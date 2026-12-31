@@ -44,8 +44,7 @@ def validate_unixtime(value: int) -> float:
 def validate_date_formats(value: str) -> str:
     for date_format in VALID_TIMESTAMP_FORMATS:
         try:
-            datetime.strptime(value, date_format)
-            return value
+            return datetime.strptime(value, date_format).isoformat(sep=" ")
         except ValueError:
             continue
     raise ValueError(

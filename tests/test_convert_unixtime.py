@@ -30,6 +30,11 @@ class TestConvertUnixtime:
             ("2024-06-20 13:49:00", None, "sec", 1718891340),
             ("2024-06-20 13:49:00.123", None, "sec", 1718891340),
             ("2022-07-18 13:49:00", "Asia/Tokyo", "msec", 1658119740000),
+            ("2022/07/18 13:49:00", "Asia/Tokyo", "sec", 1658119740),
+            ("2022-07-18 13:49:00.1", None, "msec", 1658152140100),
+            ("2022-07-18 13:49:00.12", None, "msec", 1658152140120),
+            ("2022/07/18 13:49:00.123999", None, "msec", 1658152140123),
+            ("1969-12-31 23:59:59.999", None, "msec", -1),
         ],
     )
     def test_convert_unixtime_normal_specify_unit(
@@ -37,6 +42,15 @@ class TestConvertUnixtime:
     ):
         result = test_unixtime.convert(input_time, tz=tz, unit=unit)
         assert result == expected
+
+    def test_convert_mixed_formats_across_epoch(self, test_unixtime):
+        values = ["1970/01/01 08:59:59.5", "1970-01-01 09:00:00.01"]
+        expected = [-500, 10]
+        assert test_unixtime.convert(values, tz="Asia/Tokyo", unit="msec") == expected
+        assert (
+            test_unixtime.convert_batch(values, tz="Asia/Tokyo", unit="msec")
+            == expected
+        )
 
     @pytest.mark.parametrize(
         "input_time_list, tz, expected",
