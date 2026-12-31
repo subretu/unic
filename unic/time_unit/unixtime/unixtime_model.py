@@ -1,6 +1,6 @@
 from pydantic import ValidationError
 from typing import Union
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from unic.utils import time_helpers
 from unic.time_unit.validators.models import UnixtimeModelValidator
 from unic.time_unit.exceptions.exceptions import UnixtimeValidationError
@@ -14,19 +14,14 @@ class UnixtimeModel(BaseModel):
     def _convert_unixtime(
         self, target_data: str, target_timezone: timezone, unit: str
     ) -> int:
-        date_str = target_data[:19]
-        millisecond_str = target_data[20:23] if len(target_data) > 19 else "000"
-
-        dt_with_timezone = datetime.strptime(date_str, "%Y-%m-%d %H:%M:%S").replace(
+        dt_with_timezone = datetime.fromisoformat(target_data).replace(
             tzinfo=target_timezone
         )
-
-        dt_timestamp = int(dt_with_timezone.timestamp())
-        dt_unixtime = (
-            f"{dt_timestamp}{millisecond_str}" if unit == "msec" else f"{dt_timestamp}"
+        elapsed = dt_with_timezone - datetime(1970, 1, 1, tzinfo=timezone.utc)
+        resolution = (
+            timedelta(milliseconds=1) if unit == "msec" else timedelta(seconds=1)
         )
-
-        return int(dt_unixtime)
+        return elapsed // resolution
 
     def convert(
         self,
